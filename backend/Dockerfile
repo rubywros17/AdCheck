@@ -1,5 +1,5 @@
 # ============ 1단계: 빌드 ============
-FROM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 
 # (1) 빌드 도구 먼저 복사 → 의존성 캐시
@@ -24,4 +24,4 @@ COPY --from=build /app/build/libs/adcheck-backend-0.0.1-SNAPSHOT.jar app.jar
 
 USER appuser
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-XX:+UseSerialGC", "-jar", "app.jar"]
