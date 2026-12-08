@@ -49,6 +49,8 @@ extension/dist/
 extension/.env
 extension/.env.*
 !extension/.env.example
+!extension/.env.development
+!extension/.env.production
 
 ### Claude scratch/artifact working dirs ###
 .scratch/
