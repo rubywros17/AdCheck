@@ -1,0 +1,78 @@
+# 운영 서버(EC2) 구성. 이 파일·Caddyfile·postgres-init/은 GitHub Actions가 /opt/adcheck에 복사한다.
+# 비밀값은 같은 폴더의 .env(chmod 600, .env.example 참고)에만 있고 레포·이미지에 없다.
+#   cd /opt/adcheck && docker compose up -d      (.env는 compose가 자동으로 읽는다)
+# PC에서 시험할 때는 반드시 다른 프로젝트 이름으로(루트 compose.yaml의 로컬 DB와 겹치지 않게):
+#   docker compose -p adcheck-deploytest up -d
+name: adcheck
+
+x-logging: &logging
+  # 디스크가 로그로 차지 않게 컨테이너마다 10MB × 3개까지만 남긴다.
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      # 볼륨이 처음 만들어질 때만 적용된다. postgres-init/이 앱 계정과 adcheck DB를 만든다.
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?.env에 POSTGRES_ADMIN_PASSWORD가 필요합니다}
+      APP_DB_USERNAME: ${DB_USERNAME:?.env에 DB_USERNAME이 필요합니다}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD가 필요합니다}
+    # 1GB 인스턴스용 축소 설정. 서버 커넥션 풀(Hikari 기본 10)보다 넉넉하게.
+    command: postgres -c shared_buffers=64MB -c max_connections=30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    # 포트는 열지 않는다. backend 컨테이너만 내부 네트워크로 접속한다.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d adcheck"]
+      interval: 5s
+      retries: 10
+    mem_limit: 200m
+    logging: *logging
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:?.env에 GHCR_OWNER가 필요합니다}/adcheck-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/adcheck
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?.env에 GEMINI_API_KEY가 필요합니다}
+      GOOGLE_VISION_API_KEY: ${GOOGLE_VISION_API_KEY}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?.env에 CORS_ALLOWED_ORIGINS가 필요합니다}
+      # Caddy 뒤에서 실제 클라이언트 IP를 받기 위해 (IP별 일일 한도용)
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # 포트는 열지 않는다. Caddy만 내부 네트워크로 접속한다.
+    # JVM 힙은 이 한도의 60%(Dockerfile MaxRAMPercentage)
+    mem_limit: 600m
+    logging: *logging
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"     # 인증서 발급(HTTP-01)과 https 리다이렉트
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ADCHECK_DOMAIN: "${ADCHECK_DOMAIN:?.env에 ADCHECK_DOMAIN(예 이름.duckdns.org)이 필요합니다}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # 인증서. 지우면 다시 발급받는다(발급 횟수 제한 주의)
+      - caddy_config:/config
+    mem_limit: 100m
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
