@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAul2bdirt8w3w51bMDhbozMQwKkU0RUyCqe9Zwjl86V41okkBlFzcNOXCMMmrcV1vFHNsWYFGSkx7OYRlsvyuGvn4kHjNG5Ea7QmqzThJgT26nus1ZZRHbePnwrX1tg5ZNj4e7xREMsGY6bRz0gniTZ7eHjcTIUIqTvOtRS2xNCeImduPjFGW6hXgA3NNRoWrzEc9bWMCQQvJ6eYid7xwhZQtfcwbhWjcpYK1FEDdRs6ZUDpKX9YEs7oLQfHiaV0rfrNjr4m7i0adXPGV/BL8eVCFKUSmdbXTtF/QKeyHgft0ilbCPzRzlE9jiSoRcZ1h1DrqAogl3mrmxJAx0sUG0wIDAQAB",
   "name": "AdCheck",
   "version": "0.1.10",
   "description": "건강기능식품 상품페이지의 광고 표현을 구매 전에 확인합니다.",

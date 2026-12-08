@@ -84,6 +84,21 @@ AdCheck는 **구매 순간, 보고 있는 상품 페이지에서 클릭 한 번�
  
 <br>
 
+## 🚢 배포
+
+```
+AWS EC2 t4g.micro (arm64) · Docker Compose
+  Caddy (HTTPS, Let's Encrypt 자동) ──▶ Spring Boot ──▶ PostgreSQL (볼륨, 포트 비공개)
+```
+
+- **CI/CD:** GitHub Actions — test → arm64 이미지 빌드 → GHCR push → SSH 배포 → 헬스 체크
+- **1GB 서버 대응:** 컨테이너별 메모리 한도, JVM 힙 60% + SerialGC, 스왑 2GB
+- **비밀값:** DB·Gemini·Vision 키는 서버의 `.env`에만 있고 레포·이미지에는 없습니다.
+- 자세한 구성과 첫 배포 순서는 [deploy/README.md](deploy/README.md)를 참고하세요.
+- 📒 포트폴리오: [AdCheck Project Portfolio](https://remine-app-portfolio.notion.site/AdCheck-Project-Portfolio-3ec6980361678109940ceaf4e1182ebb)
+
+<br>
+
 ## 🗂 Data
  
 - 🏷️ **식품안전나라** — 건강기능식품 품목제조 신고사항 (제품 45,970건)
@@ -200,6 +215,15 @@ python -m http.server 4173 --directory extension/fixtures
  
 <br>
 
+## 🧩 확장 설치 (GitHub Release)
+
+1. [Releases](https://github.com/rubywros17/AdCheck/releases)에서 최신 zip을 내려받아 압축을 풉니다.
+2. `chrome://extensions`에서 오른쪽 위 **개발자 모드**를 켭니다.
+3. **압축해제된 확장 프로그램을 로드합니다**를 눌러 압축을 푼 폴더를 선택합니다.
+4. 서버는 이미 배포돼 있어 따로 실행하지 않고 바로 쓸 수 있습니다.
+
+<br>
+
 ## ⚠️ 알려진 한계
  
 실사용 검증 과정에서 발견했고 아직 해결하지 않은 것들을 투명하게 남겨둡니다.
@@ -216,7 +240,7 @@ python -m http.server 4173 --directory extension/fixtures
  
 | 이름 | 역할 |
 |---|---|
-| 유주원 | Backend + Leader |
+| 유주원 | Backend + Leader · 운영 배포(팀 종료 후) |
 | 이효정 | Frontend + Data |
 | 서호준 | AI |
 | 송하은 | Design + Frontend |
